@@ -7,7 +7,7 @@
 <style>
 body { font-family:"Tahoma"; background-color:#f6f9fb; margin:0; padding:0; }
 header { background-color:#1B3D4D; color:white; text-align:center; padding:20px 0; }
-table { width:90%; margin:30px auto; border-collapse:collapse; background-color:white; box-shadow:0 0 10px rgba(0,0,0,0.1);}
+table { width:90%; margin:30px auto; border-collapse:collapse; background-color:white; box-shadow:0 0 10px rgba(0,0,0,0.1); }
 th, td { padding:12px; border:1px solid #ccc; text-align:center; }
 th { background-color:#1B3D4D; color:white; }
 tr:nth-child(even) { background-color:#f1f5f8; }
@@ -32,7 +32,15 @@ button:hover { background-color:#224b5f; }
         </tr>
     </thead>
     <tbody>
-        
+        <?php foreach ($cars as $car): ?>
+        <tr>
+            <td><?= esc($car['plate_no']); ?></td>
+            <td><?= esc($car['car_type']); ?></td>
+            <td><?= esc($car['model_year']); ?></td>
+            <td><?= esc($car['status'] ?? ''); ?></td> <!-- هنا افترضت أنك قد تضيف حالة المركبة -->
+            <td><?= esc($car['notes'] ?? ''); ?></td> <!-- هنا افترضت أنك قد تضيف ملاحظات -->
+        </tr>
+        <?php endforeach; ?>
     </tbody>
 </table>
 

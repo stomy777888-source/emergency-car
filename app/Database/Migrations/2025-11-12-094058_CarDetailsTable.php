@@ -26,6 +26,10 @@ class CarDetailsTable extends Migration
                 'type' => 'VARCHAR',
                 'constraint' => '50'
             ],
+              'status_id' => [
+                'type' => 'VARCHAR',
+                'constraint' => '50'
+            ],
             'created_by' => [
                 'type' => 'VARCHAR',
                 'constraint' => '50'

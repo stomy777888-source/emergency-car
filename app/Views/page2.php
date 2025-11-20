@@ -21,14 +21,22 @@ button:hover { background-color:#224b5f; }
 <h1>جدول بيانات المركبات</h1>
 </header>
 
+<!-- عرض رسالة النجاح من خلال JavaScript إذا كانت موجودة -->
+<?php if (session()->getFlashdata('success')): ?>
+    <script>
+        // نافذة منبثقة لعرض رسالة النجاح
+        alert("<?= session()->getFlashdata('success'); ?>");
+    </script>
+<?php endif; ?>
+
+<!-- عرض جدول البيانات -->
 <table>
     <thead>
         <tr>
             <th>رقم اللوحة</th>
             <th>اسم المركبة</th>
             <th>سنة الصنع</th>
-            <th>حالة المركبة</th>
-            <th>الملاحظات</th>
+            <th></th>
         </tr>
     </thead>
     <tbody>
@@ -37,8 +45,7 @@ button:hover { background-color:#224b5f; }
             <td><?= esc($car['plate_no']); ?></td>
             <td><?= esc($car['car_type']); ?></td>
             <td><?= esc($car['model_year']); ?></td>
-            <td><?= esc($car['status'] ?? ''); ?></td> <!-- هنا افترضت أنك قد تضيف حالة المركبة -->
-            <td><?= esc($car['notes'] ?? ''); ?></td> <!-- هنا افترضت أنك قد تضيف ملاحظات -->
+            <td><a href="<?= site_url('car_details/'.$car['id']); ?>">التفاصيل</a></td>
         </tr>
         <?php endforeach; ?>
     </tbody>

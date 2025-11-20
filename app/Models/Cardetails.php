@@ -12,7 +12,7 @@ class Cardetails extends Model
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
-    protected $allowedFields    = ['plate_no', 'car_type', 'model_year'];
+    protected $allowedFields    = ['id', 'plate_no', 'car_type', 'model_year', 'status_id'];
 
     protected bool $allowEmptyInserts = false;
     protected bool $updateOnlyChanged = true;

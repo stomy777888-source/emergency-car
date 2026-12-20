@@ -1,68 +1,129 @@
-# CodeIgniter 4 Application Starter
+# Ambulance Fleet Management System
 
-## What is CodeIgniter?
+A web application for registering ambulance vehicles and tracking their service status, with a notes history for each vehicle. Built with **PHP, CodeIgniter 4 and MySQL** using the MVC pattern.
 
-CodeIgniter is a PHP full-stack web framework that is light, fast, flexible and secure.
-More information can be found at the [official site](https://codeigniter.com).
+> Team project developed by **Sattam Alharbi** and **[Hind Alzahrani](https://github.com/Hind-Alzahrani)**.
 
-This repository holds a composer-installable app starter.
-It has been built from the
-[development repository](https://github.com/codeigniter4/CodeIgniter4).
+## Features
 
-More information about the plans for version 4 can be found in [CodeIgniter 4](https://forum.codeigniter.com/forumdisplay.php?fid=28) on the forums.
+- Register a vehicle (plate number, vehicle name, model year, status, optional note)
+- Vehicles table with the current service status (in service / out of service)
+- Vehicle details page with a status update form
+- Notes history per vehicle, newest first
+- Server-side validation with Arabic error messages (required fields, duplicate plate numbers, valid model year, valid status)
+- Output escaping in all views
+- Database migrations and a seeder for the status table
 
-You can read the [user guide](https://codeigniter.com/user_guide/)
-corresponding to the latest version of the framework.
+## Tech Stack
 
-## Installation & updates
+| Layer        | Technology                                  |
+|--------------|---------------------------------------------|
+| Backend      | PHP 8.1+, CodeIgniter 4.6                   |
+| Database     | MySQL / MariaDB (migrations + seeder)       |
+| Frontend     | HTML5, CSS3 (RTL Arabic UI)                 |
+| Tooling      | Composer, Git                               |
 
-`composer create-project codeigniter4/appstarter` then `composer update` whenever
-there is a new release of the framework.
+## Getting Started
 
-When updating, check the release notes to see if there are any changes you might need to apply
-to your `app` folder. The affected files can be copied or merged from
-`vendor/codeigniter4/framework/app`.
+### Requirements
 
-## Setup
+- PHP 8.1 or newer with the `intl`, `mbstring`, `mysqli`, `curl`, `gd`, `zip` and `openssl` extensions enabled
+- Composer
+- MySQL or MariaDB (for example through XAMPP)
 
-Copy `env` to `.env` and tailor for your app, specifically the baseURL
-and any database settings.
+> PHP 8.4 was used for development. CodeIgniter 4.6.3 has not been tested with PHP 8.6, which raises warnings that stop the application.
 
-## Important Change with index.php
+### Installation
 
-`index.php` is no longer in the root of the project! It has been moved inside the *public* folder,
-for better security and separation of components.
+```bash
+git clone https://github.com/stomy777888-source/emergency-car.git
+cd emergency-car
+composer install
+```
 
-This means that you should configure your web server to "point" to your project's *public* folder, and
-not to the project root. A better practice would be to configure a virtual host to point there. A poor practice would be to point your web server to the project root and expect to enter *public/...*, as the rest of your logic and the
-framework are exposed.
+### Configuration
 
-**Please** read the user guide for a better explanation of how CI4 works!
+1. Create an empty database:
 
-## Repository Management
+   ```sql
+   CREATE DATABASE emergency_car CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+   ```
 
-We use GitHub issues, in our main repository, to track **BUGS** and to track approved **DEVELOPMENT** work packages.
-We use our [forum](http://forum.codeigniter.com) to provide SUPPORT and to discuss
-FEATURE REQUESTS.
+2. Create a `.env` file in the project root (see `.env.example`):
 
-This repository is a "distribution" one, built by our release preparation script.
-Problems with it can be raised on our forum, or as issues in the main repository.
+   ```ini
+   CI_ENVIRONMENT = development
 
-## Server Requirements
+   app.baseURL = 'http://localhost:8080/'
 
-PHP version 8.1 or higher is required, with the following extensions installed:
+   database.default.hostname = localhost
+   database.default.database = emergency_car
+   database.default.username = root
+   database.default.password =
+   database.default.DBDriver = MySQLi
+   database.default.port = 3306
+   ```
 
-- [intl](http://php.net/manual/en/intl.requirements.php)
-- [mbstring](http://php.net/manual/en/mbstring.installation.php)
+3. Create the tables and the default statuses:
 
-> [!WARNING]
-> - The end of life date for PHP 7.4 was November 28, 2022.
-> - The end of life date for PHP 8.0 was November 26, 2023.
-> - If you are still using PHP 7.4 or 8.0, you should upgrade immediately.
-> - The end of life date for PHP 8.1 will be December 31, 2025.
+   ```bash
+   php spark migrate
+   php spark db:seed StatusSeeder
+   ```
 
-Additionally, make sure that the following extensions are enabled in your PHP:
+### Run
 
-- json (enabled by default - don't turn it off)
-- [mysqlnd](http://php.net/manual/en/mysqlnd.install.php) if you plan to use MySQL
-- [libcurl](http://php.net/manual/en/curl.requirements.php) if you plan to use the HTTP\CURLRequest library
+```bash
+php spark serve
+```
+
+Open <http://localhost:8080>.
+
+## Routes
+
+| Method | URL                      | Description                                 |
+|--------|--------------------------|---------------------------------------------|
+| GET    | `/`                      | Redirects to the vehicles table             |
+| GET    | `/form`                  | New vehicle form                            |
+| POST   | `/form`                  | Validate and save a vehicle                 |
+| GET    | `/test`                  | Vehicles table                              |
+| GET    | `/car_details/{id}`      | Vehicle details and notes history           |
+| POST   | `/update_status/{id}`    | Update vehicle status and add a note        |
+
+## Database
+
+- **`car_status`**: `id`, `CarStatusAr`, `CarStatusEn`
+- **`car_details`**: `id`, `plate_no`, `car_type`, `model_year`, `status_id` (foreign key to `car_status.id`), `created_by`, `created_at`
+- **`car_notes`**: `id`, `car_detail_id` (foreign key to `car_details.id`, cascade), `note_text`, `created_by`, `created_at`
+
+## Project Structure
+
+```
+app/
+├── Config/Routes.php          # URL routes
+├── Controllers/Home.php       # Request handling and validation
+├── Models/                    # Cardetails, CarStatus, Carnotes
+├── Views/                     # layout.php + page1 (form), page2 (table), page3 (details)
+└── Database/
+    ├── Migrations/            # Table definitions
+    └── Seeds/StatusSeeder.php # Default statuses
+```
+
+## My Contribution
+
+- Designed the relational database schema (`car_status`, `car_details`, `car_notes`) and wrote the migrations, including the foreign keys between the tables.
+- Built the user interface pages: the vehicle registration form, the vehicles table, and the vehicle details page (RTL Arabic layout).
+- Later improvements (server-side validation, saving notes, a shared layout, and code cleanup) were made with AI assistance, and I reviewed and tested them.
+
+## Roadmap
+
+- User login and roles
+- CSRF protection on forms
+- Edit and delete vehicles
+- Search and filter by status
+- Maintenance records and reports
+- Automated tests
+
+## License
+
+MIT

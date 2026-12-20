@@ -5,146 +5,172 @@ namespace App\Controllers;
 use App\Models\Cardetails;
 use App\Models\CarStatus;
 use App\Models\Carnotes;
+use CodeIgniter\Exceptions\PageNotFoundException;
 
 class Home extends BaseController
 {
     protected $helpers = ['url', 'form'];
 
-    // دالة لعرض الصفحة الرئيسية مع الفورم
+    /**
+     * عرض فورم إضافة مركبة جديدة
+     */
     public function index()
     {
-        $car_status = new CarStatus();
-        $data['car_status'] = $car_status->findAll();
-
-        return view('page1', $data);
-    }
-
-    // دالة لحفظ بيانات السيارة
-    public function car_post()
-    {
-        $car_details = new Cardetails();
-
-        // الحصول على البيانات المدخلة من الفورم
-        $data = [
-            'plate_no'   => $this->request->getVar('plate'),
-            'car_type'   => $this->request->getVar('name'),
-            'model_year' => $this->request->getVar('year'),
-            'status_id'  => $this->request->getVar('status_id'),
-        ];
-
-        // إدخال البيانات في قاعدة البيانات
-        $car_details->insert($data);
-
-        // ✅ بعد إدخال السيارة بنجاح: خزّن الملاحظة (إن وُجدت) في car_notes
-        $carId    = $car_details->getInsertID();
-        $noteText = trim((string)$this->request->getVar('notes'));
-
-        if ($noteText !== '') {
-            $notesModel = new Carnotes();
-            $notesModel->insert([
-                'car_detail_id' => (int)$carId,
-                'note_text'     => $noteText,
-                'created_at'    => date('Y-m-d H:i:s'), // مهم إذا الميقريشن بدون DEFAULT
-            ]);
-        }
-
-        // إضافة رسالة نجاح في الـ Flashdata
-        session()->setFlashdata('success', 'تم الحفظ بنجاح');
-
-        // إعادة التوجيه إلى صفحة العرض مع رسالة نجاح
-        return redirect()->to('/test');
-    }
-
-    // دالة لعرض البيانات من قاعدة البيانات في page2
-    public function page2()
-    {
-        $car_details = new Cardetails();
-        $data['cars'] = $car_details->findAll();
-
-        return view('page2', $data);
-    }
-
-    public function car_details($car_id)
-    {
-        $car_details = new Cardetails();
-        $data['cars'] = $car_details->where('id', $car_id)->first();
-        // هنا نضيف الكود
-       $car_status = new CarStatus();
-        $data['car_status'] = $car_status->find();
-        return view('page3', $data);
-    }
-
-    // ✅ دالة لعرض جميع الملاحظات
-    // public function notes()
-    // {
-    //     $noteModel = new Carnotes();
-    //     $notes = $noteModel->orderBy('created_at', 'DESC')->findAll();
-
-    //     return view('notes_index', ['notes' => $notes]);
-    // }
-
-    // ✅ دالة لعرض ملاحظات سيارة معينة
-    // public function notesByCar($carId)
-    // {
-    //     $noteModel = new Carnotes();
-    //     $notes = $noteModel->where('car_detail_id', $carId)->orderBy('created_at', 'DESC')->findAll();
-
-    //     return view('notes_index', [
-    //         'notes' => $notes,
-    //         'car_detail_id' => $carId
-    //     ]);
-    // }
-
-    public function update_car($id)
-{
-    $carModel = new Cardetails();
-    $noteModel = new Carnotes();
-
-    // تحديث بيانات السيارة
-    $carModel->update($id, [
-        'car_type'   => $this->request->getPost('name'),
-        'model_year' => $this->request->getPost('year'),
-        'status_id'  => $this->request->getPost('status_id'),
-    ]);
-
-     $carModel->update($id, $carData);
-
-
-    // إضافة ملاحظة جديدة إذا موجودة
-    $noteText = trim($this->request->getPost('notes'));
-    if ($noteText !== '') {
-        $noteModel->insert([
-            'car_detail_id' => $id,
-            'note_text'     => $noteText,
-            'created_at'    => date('Y-m-d H:i:s'),
+        return view('page1', [
+            'title'      => 'إدخال بيانات المركبة',
+            'car_status' => (new CarStatus())->findAll(),
         ]);
     }
 
-    session()->setFlashdata('success', 'تم تحديث البيانات بنجاح');
-    return redirect()->to('page3/'.$id);
+    /**
+     * حفظ مركبة جديدة (مع ملاحظة اختيارية)
+     */
+    public function car_post()
+    {
+        $rules = [
+            'plate'     => 'required|max_length[50]|is_unique[car_details.plate_no]',
+            'name'      => 'required|max_length[50]',
+            'year'      => 'required|integer|greater_than_equal_to[1970]|less_than_equal_to[' . ((int) date('Y') + 1) . ']',
+            'status_id' => 'required|is_not_unique[car_status.id]',
+            'notes'     => 'permit_empty|max_length[1000]',
+        ];
+
+        $messages = [
+            'plate' => [
+                'required'   => 'رقم اللوحة مطلوب.',
+                'max_length' => 'رقم اللوحة طويل جداً.',
+                'is_unique'  => 'رقم اللوحة مسجّل مسبقاً.',
+            ],
+            'name' => [
+                'required'   => 'اسم المركبة مطلوب.',
+                'max_length' => 'اسم المركبة طويل جداً.',
+            ],
+            'year' => [
+                'required'                   => 'سنة الصنع مطلوبة.',
+                'integer'                    => 'سنة الصنع يجب أن تكون رقماً.',
+                'greater_than_equal_to'      => 'الرجاء إدخال سنة صنع صحيحة.',
+                'less_than_equal_to'         => 'الرجاء إدخال سنة صنع صحيحة.',
+            ],
+            'status_id' => [
+                'required'      => 'الرجاء اختيار حالة المركبة.',
+                'is_not_unique' => 'حالة المركبة غير صحيحة.',
+            ],
+            'notes' => [
+                'max_length' => 'الملاحظة طويلة جداً (الحد 1000 حرف).',
+            ],
+        ];
+
+        if (! $this->validate($rules, $messages)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        $carModel = new Cardetails();
+        $carModel->insert([
+            'plate_no'   => trim((string) $this->request->getPost('plate')),
+            'car_type'   => trim((string) $this->request->getPost('name')),
+            'model_year' => (int) $this->request->getPost('year'),
+            'status_id'  => (int) $this->request->getPost('status_id'),
+        ]);
+
+        $this->addNote((int) $carModel->getInsertID(), (string) $this->request->getPost('notes'));
+
+        return redirect()->to('/test')->with('success', 'تم الحفظ بنجاح');
+    }
+
+    /**
+     * جدول المركبات
+     */
+    public function page2()
+    {
+        $cars = (new Cardetails())
+            ->select('car_details.*, car_status.CarStatusAr')
+            ->join('car_status', 'car_status.id = car_details.status_id', 'left')
+            ->orderBy('car_details.id', 'DESC')
+            ->findAll();
+
+        return view('page2', [
+            'title' => 'جدول بيانات المركبات',
+            'cars'  => $cars,
+        ]);
+    }
+
+    /**
+     * تفاصيل مركبة مع سجل الملاحظات
+     */
+    public function car_details($car_id)
+    {
+        $car = (new Cardetails())->find($car_id);
+
+        if ($car === null) {
+            throw PageNotFoundException::forPageNotFound('المركبة غير موجودة');
+        }
+
+        return view('page3', [
+            'title'      => 'تفاصيل المركبة',
+            'cars'       => $car,
+            'car_status' => (new CarStatus())->findAll(),
+            'notes'      => (new Carnotes())
+                ->where('car_detail_id', $car_id)
+                ->orderBy('created_at', 'DESC')
+                ->orderBy('id', 'DESC')
+                ->findAll(),
+        ]);
+    }
+
+    /**
+     * تحديث حالة المركبة وإضافة ملاحظة جديدة (إن وُجدت)
+     */
+    public function update_status($id)
+    {
+        $carModel = new Cardetails();
+
+        if ($carModel->find($id) === null) {
+            throw PageNotFoundException::forPageNotFound('المركبة غير موجودة');
+        }
+
+        $rules = [
+            'status_id' => 'required|is_not_unique[car_status.id]',
+            'notes'     => 'permit_empty|max_length[1000]',
+        ];
+
+        $messages = [
+            'status_id' => [
+                'required'      => 'الرجاء اختيار حالة المركبة.',
+                'is_not_unique' => 'حالة المركبة غير صحيحة.',
+            ],
+            'notes' => [
+                'max_length' => 'الملاحظة طويلة جداً (الحد 1000 حرف).',
+            ],
+        ];
+
+        if (! $this->validate($rules, $messages)) {
+            return redirect()->back()->withInput()->with('errors', $this->validator->getErrors());
+        }
+
+        $carModel->update($id, [
+            'status_id' => (int) $this->request->getPost('status_id'),
+        ]);
+
+        $this->addNote((int) $id, (string) $this->request->getPost('notes'));
+
+        return redirect()->to('/car_details/' . $id)->with('success', 'تم تحديث البيانات بنجاح');
+    }
+
+    /**
+     * يحفظ ملاحظة لمركبة إذا لم تكن فارغة
+     */
+    private function addNote(int $carId, string $text): void
+    {
+        $text = trim($text);
+
+        if ($text === '') {
+            return;
+        }
+
+        (new Carnotes())->insert([
+            'car_detail_id' => $carId,
+            'note_text'     => $text,
+            'created_at'    => date('Y-m-d H:i:s'),
+        ]);
+    }
 }
-
-public function update_status($id)
-{
-    $carModel = new Cardetails();
-
-    // الحصول على status_id من البيانات المدخلة
-    $statusId = $this->request->getPost('status_id');
-
-    // تحديث حالة المركبة في قاعدة البيانات
-    $carModel->update($id, [
-        'status_id' => $statusId
-    ]);
-
-    //هنا نضيف الكود الخاص بإضافة الملاحظة
-
-    // إضافة رسالة نجاح
-    session()->setFlashdata('success', 'تم تحديث حالة المركبة بنجاح');
-    
-    
-    // إعادة التوجيه إلى صفحة تفاصيل السيارة بعد التحديث
-    return redirect()->to('test');
-}
-
-}
-

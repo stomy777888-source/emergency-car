@@ -25,11 +25,11 @@ class CarStatusTable extends Migration
         ]);
 
         $this->forge->addKey('id', true);
-        $this->forge->createTable('Car_Status');
+        $this->forge->createTable('car_status');
     }
 
     public function down()
     {
-        $this->forge->dropTable('Car_Status');
+        $this->forge->dropTable('car_status');
     }
 }

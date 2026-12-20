@@ -20,6 +20,6 @@ class StatusSeeder extends Seeder
         ];
 
         // Simple insert
-        $this->db->table('Car_Status')->insertBatch($data);
+        $this->db->table('car_status')->insertBatch($data);
     }
 }

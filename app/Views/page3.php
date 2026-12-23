@@ -36,7 +36,7 @@
         <?php foreach ($notes as $note): ?>
           <li>
             <?= nl2br(esc($note['note_text'])) ?>
-            <small><?= esc($note['created_at']) ?></small>
+            <small dir="ltr" style="text-align:right"><?= esc($note['created_at']) ?></small>
           </li>
         <?php endforeach; ?>
       </ul>

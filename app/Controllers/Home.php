@@ -156,21 +156,27 @@ class Home extends BaseController
         return redirect()->to('/car_details/' . $id)->with('success', 'تم تحديث البيانات بنجاح');
     }
 
-    /**
-     * يحفظ ملاحظة لمركبة إذا لم تكن فارغة
-     */
-    private function addNote(int $carId, string $text): void
-    {
-        $text = trim($text);
+   
+/**
+ * يحفظ ملاحظة لمركبة إذا لم تكن فارغة
+ */
+private function addNote(int $carId, string $text): void
+{
+    $text = trim($text);
 
-        if ($text === '') {
-            return;
-        }
-
-        (new Carnotes())->insert([
-            'car_detail_id' => $carId,
-            'note_text'     => $text,
-            'created_at'    => date('Y-m-d H:i:s'),
-        ]);
+    if ($text === '') {
+        return;
     }
+
+    $createdAt = \CodeIgniter\I18n\Time::now('Asia/Riyadh');
+
+    (new Carnotes())->insert([
+        'car_detail_id' => $carId,
+        'note_text'     => $text,
+        'created_at'    => $createdAt->toDateTimeString(),
+    ]);
 }
+
+}
+
+

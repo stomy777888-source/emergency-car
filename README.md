@@ -13,6 +13,9 @@ A web application for registering ambulance vehicles and tracking their service 
 - Server-side validation with Arabic error messages (required fields, duplicate plate numbers, valid model year, valid status)
 - Output escaping in all views
 - Database migrations and a seeder for the status table
+- Fleet readiness board showing the status of every vehicle at a glance
+- Search by plate number or vehicle name, and filter by service status
+- Responsive RTL Arabic interface (desktop and mobile)
 
 ## Screenshots
 

@@ -9,16 +9,21 @@ use CodeIgniter\Exceptions\PageNotFoundException;
 
 class Home extends BaseController
 {
-    protected $helpers = ['url', 'form'];
+    protected $helpers = ['url', 'form', 'ui'];
+
+    /** معرّفات الحالات كما يزرعها StatusSeeder */
+    private const STATUS_IN_SERVICE = 1;
+    private const STATUS_OUT_OF_SERVICE = 2;
 
     /**
-     * عرض فورم إضافة مركبة جديدة
+     * فورم تسجيل مركبة جديدة
      */
     public function index()
     {
         return view('page1', [
-            'title'      => 'إدخال بيانات المركبة',
+            'title'      => 'تسجيل مركبة',
             'car_status' => (new CarStatus())->findAll(),
+            'statusOut'  => self::STATUS_OUT_OF_SERVICE,
         ]);
     }
 
@@ -37,22 +42,22 @@ class Home extends BaseController
 
         $messages = [
             'plate' => [
-                'required'   => 'رقم اللوحة مطلوب.',
+                'required'   => 'أدخل رقم اللوحة.',
                 'max_length' => 'رقم اللوحة طويل جداً.',
-                'is_unique'  => 'رقم اللوحة مسجّل مسبقاً.',
+                'is_unique'  => 'رقم اللوحة هذا مسجّل مسبقاً.',
             ],
             'name' => [
-                'required'   => 'اسم المركبة مطلوب.',
+                'required'   => 'أدخل اسم المركبة.',
                 'max_length' => 'اسم المركبة طويل جداً.',
             ],
             'year' => [
-                'required'                   => 'سنة الصنع مطلوبة.',
-                'integer'                    => 'سنة الصنع يجب أن تكون رقماً.',
-                'greater_than_equal_to'      => 'الرجاء إدخال سنة صنع صحيحة.',
-                'less_than_equal_to'         => 'الرجاء إدخال سنة صنع صحيحة.',
+                'required'              => 'أدخل سنة الصنع.',
+                'integer'               => 'سنة الصنع يجب أن تكون رقماً.',
+                'greater_than_equal_to' => 'أدخل سنة صنع صحيحة.',
+                'less_than_equal_to'    => 'أدخل سنة صنع صحيحة.',
             ],
             'status_id' => [
-                'required'      => 'الرجاء اختيار حالة المركبة.',
+                'required'      => 'اختر حالة المركبة.',
                 'is_not_unique' => 'حالة المركبة غير صحيحة.',
             ],
             'notes' => [
@@ -74,23 +79,56 @@ class Home extends BaseController
 
         $this->addNote((int) $carModel->getInsertID(), (string) $this->request->getPost('notes'));
 
-        return redirect()->to('/test')->with('success', 'تم الحفظ بنجاح');
+        return redirect()->to('/test')->with('success', 'تم حفظ المركبة.');
     }
 
     /**
-     * جدول المركبات
+     * لوحة الأسطول: شريط الجاهزية + جدول المركبات مع بحث وفلترة
      */
     public function page2()
     {
-        $cars = (new Cardetails())
-            ->select('car_details.*, car_status.CarStatusAr')
-            ->join('car_status', 'car_status.id = car_details.status_id', 'left')
-            ->orderBy('car_details.id', 'DESC')
+        $q      = trim((string) $this->request->getGet('q'));
+        $status = (int) $this->request->getGet('status'); // 0 = الكل
+
+        // كل المركبات (خفيفة) لشريط الجاهزية والعدّادات
+        $fleet = (new Cardetails())
+            ->select('id, plate_no, car_type, status_id')
+            ->orderBy('id', 'ASC')
             ->findAll();
 
+        $total = count($fleet);
+        $ready = count(array_filter($fleet, static fn ($c) => (int) $c['status_id'] === self::STATUS_IN_SERVICE));
+
+        // الجدول بعد تطبيق البحث والفلتر
+        $list = (new Cardetails())
+            ->select('car_details.*, car_status.CarStatusAr')
+            ->join('car_status', 'car_status.id = car_details.status_id', 'left');
+
+        if ($status > 0) {
+            $list->where('car_details.status_id', $status);
+        }
+
+        if ($q !== '') {
+            // نتعامل مع % و _ كحروف عادية داخل البحث (CodeIgniter يضيف ESCAPE '!')
+            $term = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $q);
+
+            $list->groupStart()
+                ->like('car_details.plate_no', $term, 'both', true)
+                ->orLike('car_details.car_type', $term, 'both', true)
+                ->groupEnd();
+        }
+
         return view('page2', [
-            'title' => 'جدول بيانات المركبات',
-            'cars'  => $cars,
+            'title'       => 'لوحة الأسطول',
+            'cars'        => $list->orderBy('car_details.id', 'DESC')->findAll(),
+            'fleet'       => $fleet,
+            'total'       => $total,
+            'ready'       => $ready,
+            'out'         => $total - $ready,
+            'q'           => $q,
+            'status'      => $status,
+            'statusOut'   => self::STATUS_OUT_OF_SERVICE,
+            'statusReady' => self::STATUS_IN_SERVICE,
         ]);
     }
 
@@ -99,7 +137,10 @@ class Home extends BaseController
      */
     public function car_details($car_id)
     {
-        $car = (new Cardetails())->find($car_id);
+        $car = (new Cardetails())
+            ->select('car_details.*, car_status.CarStatusAr')
+            ->join('car_status', 'car_status.id = car_details.status_id', 'left')
+            ->find($car_id);
 
         if ($car === null) {
             throw PageNotFoundException::forPageNotFound('المركبة غير موجودة');
@@ -109,6 +150,7 @@ class Home extends BaseController
             'title'      => 'تفاصيل المركبة',
             'cars'       => $car,
             'car_status' => (new CarStatus())->findAll(),
+            'statusOut'  => self::STATUS_OUT_OF_SERVICE,
             'notes'      => (new Carnotes())
                 ->where('car_detail_id', $car_id)
                 ->orderBy('created_at', 'DESC')
@@ -135,7 +177,7 @@ class Home extends BaseController
 
         $messages = [
             'status_id' => [
-                'required'      => 'الرجاء اختيار حالة المركبة.',
+                'required'      => 'اختر حالة المركبة.',
                 'is_not_unique' => 'حالة المركبة غير صحيحة.',
             ],
             'notes' => [
@@ -153,30 +195,24 @@ class Home extends BaseController
 
         $this->addNote((int) $id, (string) $this->request->getPost('notes'));
 
-        return redirect()->to('/car_details/' . $id)->with('success', 'تم تحديث البيانات بنجاح');
+        return redirect()->to('/car_details/' . $id)->with('success', 'تم حفظ التحديث.');
     }
 
-   
-/**
- * يحفظ ملاحظة لمركبة إذا لم تكن فارغة
- */
-private function addNote(int $carId, string $text): void
-{
-    $text = trim($text);
+    /**
+     * يحفظ ملاحظة لمركبة إذا لم تكن فارغة.
+     * وقت الإنشاء تكتبه قاعدة البيانات (DEFAULT CURRENT_TIMESTAMP) ليتطابق مع وقت المركبة.
+     */
+    private function addNote(int $carId, string $text): void
+    {
+        $text = trim($text);
 
-    if ($text === '') {
-        return;
+        if ($text === '') {
+            return;
+        }
+
+        (new Carnotes())->insert([
+            'car_detail_id' => $carId,
+            'note_text'     => $text,
+        ]);
     }
-
-    $createdAt = \CodeIgniter\I18n\Time::now('Asia/Riyadh');
-
-    (new Carnotes())->insert([
-        'car_detail_id' => $carId,
-        'note_text'     => $text,
-        'created_at'    => $createdAt->toDateTimeString(),
-    ]);
 }
-
-}
-
-

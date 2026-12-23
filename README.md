@@ -14,6 +14,20 @@ A web application for registering ambulance vehicles and tracking their service 
 - Output escaping in all views
 - Database migrations and a seeder for the status table
 
+## Screenshots
+
+| Fleet dashboard | New vehicle form |
+|---|---|
+| ![Fleet dashboard](docs/screenshots/01-vehicles-table.png) | ![New vehicle form](docs/screenshots/02-new-vehicle-form.png) |
+
+| Validation errors | Vehicle details and notes |
+|---|---|
+| ![Validation errors](docs/screenshots/03-validation-errors.png) | ![Vehicle details](docs/screenshots/04-vehicle-details.png) |
+
+### Database schema
+
+![Database schema](docs/screenshots/05-database-schema.png)
+
 ## Tech Stack
 
 | Layer        | Technology                                  |

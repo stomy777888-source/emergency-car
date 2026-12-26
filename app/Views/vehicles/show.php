@@ -1,34 +1,35 @@
+<?php use App\Models\StatusModel; ?>
 <?= $this->extend('layout') ?>
 
 <?= $this->section('content') ?>
 <?php
-$isOut    = (int) $cars['status_id'] === $statusOut;
-$selected = (string) (old('status_id') !== null && old('status_id') !== '' ? old('status_id') : $cars['status_id']);
+$isOut    = (int) $vehicle['status_id'] === StatusModel::OUT_OF_SERVICE;
+$selected = (string) (old('status_id') !== null && old('status_id') !== '' ? old('status_id') : $vehicle['status_id']);
 ?>
-<a class="back" href="<?= site_url('test') ?>">العودة إلى لوحة الأسطول</a>
+<a class="back" href="<?= site_url('vehicles') ?>">العودة إلى لوحة الأسطول</a>
 
 <section class="card vehicle-head" aria-label="بيانات المركبة">
   <div class="vehicle-head__meta">
-    <h1 class="vehicle-head__name"><?= esc($cars['car_type']) ?></h1>
-    <p class="vehicle-head__year">سنة الصنع <?= esc($cars['model_year']) ?></p>
+    <h1 class="vehicle-head__name"><?= esc($vehicle['car_type']) ?></h1>
+    <p class="vehicle-head__year">سنة الصنع <?= esc($vehicle['model_year']) ?></p>
   </div>
   <div class="vehicle-head__side">
-    <span class="plate plate--lg"><?= esc($cars['plate_no']) ?></span>
-    <span class="badge <?= $isOut ? 'badge--out' : '' ?>"><?= esc($cars['CarStatusAr'] ?? '—') ?></span>
+    <span class="plate plate--lg"><?= esc($vehicle['plate_no']) ?></span>
+    <span class="badge <?= $isOut ? 'badge--out' : '' ?>"><?= esc($vehicle['CarStatusAr'] ?? '—') ?></span>
   </div>
 </section>
 
 <div class="columns">
-  <form class="card" method="POST" action="<?= site_url('update_status/' . $cars['id']) ?>" novalidate>
+  <form class="card" method="POST" action="<?= site_url('vehicles/' . $vehicle['id'] . '/status') ?>" novalidate>
     <h2>تحديث الحالة</h2>
 
     <fieldset class="field <?= has_error('status_id') ? 'has-error' : '' ?>">
       <legend class="sr">حالة المركبة</legend>
       <div class="choices">
-        <?php foreach ($car_status as $status): ?>
+        <?php foreach ($statuses as $status): ?>
           <label class="choice">
             <input type="radio" name="status_id" value="<?= esc($status['id'], 'attr') ?>" <?= $selected === (string) $status['id'] ? 'checked' : '' ?>>
-            <span><i class="dot <?= (int) $status['id'] === $statusOut ? 'dot--out' : '' ?>"></i><?= esc($status['CarStatusAr']) ?></span>
+            <span><i class="dot <?= (int) $status['id'] === StatusModel::OUT_OF_SERVICE ? 'dot--out' : '' ?>"></i><?= esc($status['CarStatusAr']) ?></span>
           </label>
         <?php endforeach; ?>
       </div>
@@ -48,14 +49,14 @@ $selected = (string) (old('status_id') !== null && old('status_id') !== '' ? old
 
   <section class="card" aria-labelledby="notes-title">
     <h2 id="notes-title">سجل الملاحظات</h2>
-    <?php if (empty($notes)): ?>
+    <?php if ($log === []): ?>
       <p class="timeline-empty">لا توجد ملاحظات بعد. أضف أول ملاحظة من النموذج.</p>
     <?php else: ?>
       <ol class="timeline">
-        <?php foreach ($notes as $note): ?>
+        <?php foreach ($log as $entry): ?>
           <li>
-            <p><?= esc($note['note_text']) ?></p>
-            <time datetime="<?= esc($note['created_at'], 'attr') ?>"><?= esc(ar_datetime($note['created_at'])) ?></time>
+            <p><?= esc($entry['note_text']) ?></p>
+            <time datetime="<?= esc($entry['created_at'], 'attr') ?>"><?= esc(ar_datetime($entry['created_at'])) ?></time>
           </li>
         <?php endforeach; ?>
       </ol>

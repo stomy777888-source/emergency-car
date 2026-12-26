@@ -1,7 +1,6 @@
 <?php
 $path   = trim(uri_string(), '/');
-$onForm = $path === 'form';
-$onBoard = ! $onForm;
+$onForm = $path === 'vehicles/new' || str_ends_with($path, '/edit');
 ?>
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -16,15 +15,15 @@ $onBoard = ! $onForm;
 
 <header class="topbar">
   <div class="topbar__inner">
-    <a class="brand" href="<?= site_url('test') ?>">
+    <a class="brand" href="<?= site_url('vehicles') ?>">
       <span class="brand__mark" aria-hidden="true"></span>
       أسطول الإسعاف
     </a>
     <nav class="nav" aria-label="التنقل الرئيسي">
-      <a href="<?= site_url('test') ?>" <?= $onBoard ? 'aria-current="page"' : '' ?>>لوحة الأسطول</a>
+      <a href="<?= site_url('vehicles') ?>" <?= $path === 'vehicles' ? 'aria-current="page"' : '' ?>>لوحة الأسطول</a>
     </nav>
     <?php if (! $onForm): ?>
-      <a class="btn btn--small" href="<?= site_url('form') ?>">تسجيل مركبة</a>
+      <a class="btn btn--small" href="<?= site_url('vehicles/new') ?>">تسجيل مركبة</a>
     <?php endif; ?>
   </div>
 </header>

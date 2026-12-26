@@ -1,14 +1,15 @@
+<?php use App\Models\StatusModel; ?>
 <?= $this->extend('layout') ?>
 
 <?= $this->section('content') ?>
-<a class="back" href="<?= site_url('test') ?>">العودة إلى لوحة الأسطول</a>
+<a class="back" href="<?= site_url('vehicles') ?>">العودة إلى لوحة الأسطول</a>
 
 <div class="page__head">
   <h1>تسجيل مركبة جديدة</h1>
   <p>أدخل بيانات المركبة وحالتها الحالية.</p>
 </div>
 
-<form class="card" method="POST" action="<?= site_url('form') ?>" novalidate>
+<form class="card" method="POST" action="<?= site_url('vehicles') ?>" novalidate>
   <div class="field <?= has_error('plate') ? 'has-error' : '' ?>">
     <label for="plate">رقم اللوحة</label>
     <input type="text" id="plate" name="plate" value="<?= esc(old('plate'), 'attr') ?>" maxlength="50" autocomplete="off" <?= invalid_attrs('plate') ?>>
@@ -31,10 +32,10 @@
   <fieldset class="field <?= has_error('status_id') ? 'has-error' : '' ?>">
     <legend>الحالة</legend>
     <div class="choices">
-      <?php foreach ($car_status as $status): ?>
+      <?php foreach ($statuses as $status): ?>
         <label class="choice">
           <input type="radio" name="status_id" value="<?= esc($status['id'], 'attr') ?>" <?= $selected === (string) $status['id'] ? 'checked' : '' ?>>
-          <span><i class="dot <?= (int) $status['id'] === $statusOut ? 'dot--out' : '' ?>"></i><?= esc($status['CarStatusAr']) ?></span>
+          <span><i class="dot <?= (int) $status['id'] === StatusModel::OUT_OF_SERVICE ? 'dot--out' : '' ?>"></i><?= esc($status['CarStatusAr']) ?></span>
         </label>
       <?php endforeach; ?>
     </div>
@@ -49,7 +50,7 @@
 
   <div class="form-actions">
     <button class="btn" type="submit">حفظ المركبة</button>
-    <a class="btn btn--quiet" href="<?= site_url('test') ?>">إلغاء</a>
+    <a class="btn btn--quiet" href="<?= site_url('vehicles') ?>">إلغاء</a>
   </div>
 </form>
 <?= $this->endSection() ?>

@@ -5,17 +5,15 @@ use CodeIgniter\Router\RouteCollection;
 /**
  * @var RouteCollection $routes
  */
+$routes->addRedirect('/', 'vehicles');
 
-// الصفحة الرئيسية تحوّل إلى جدول المركبات
-$routes->addRedirect('/', 'test');
+$routes->get('vehicles', 'Vehicles::index');
+$routes->get('vehicles/new', 'Vehicles::new');
+$routes->post('vehicles', 'Vehicles::create');
+$routes->get('vehicles/(:num)', 'Vehicles::show/$1');
+$routes->post('vehicles/(:num)/status', 'Vehicles::updateStatus/$1');
 
-// فورم إضافة مركبة + حفظها
-$routes->get('form', 'Home::index');
-$routes->post('form', 'Home::car_post');
-
-// جدول المركبات
-$routes->get('test', 'Home::page2');
-
-// تفاصيل مركبة وتحديث حالتها
-$routes->get('car_details/(:num)', 'Home::car_details/$1');
-$routes->post('update_status/(:num)', 'Home::update_status/$1');
+// Addresses from the first version keep working.
+$routes->addRedirect('test', 'vehicles');
+$routes->addRedirect('form', 'vehicles/new');
+$routes->addRedirect('car_details/(:num)', 'vehicles/$1');

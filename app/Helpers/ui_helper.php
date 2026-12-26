@@ -57,6 +57,14 @@ if (! function_exists('invalid_attrs')) {
     }
 }
 
+if (! function_exists('form_value')) {
+    /** What the user typed before an error, or else the saved value. Escaped for HTML. */
+    function form_value(string $field, ?string $saved = ''): string
+    {
+        return esc((string) old($field, $saved, false));
+    }
+}
+
 if (! function_exists('ar_datetime')) {
     /** 2026-12-23 22:58:38 -> 23 ديسمبر 2026، 22:58 */
     function ar_datetime(?string $value): string
@@ -103,6 +111,27 @@ if (! function_exists('ar_vehicles')) {
             1       => 'مركبة واحدة',
             2       => 'مركبتين',
             default => ar_count($n, 'مركبات', 'مركبة', 'مركبة'),
+        };
+    }
+}
+
+if (! function_exists('ar_since')) {
+    /**
+     * "منذ 3 أيام", counted in calendar days.
+     *
+     * @param int|null $now for the tests, the current time by default
+     */
+    function ar_since(string $datetime, ?int $now = null): string
+    {
+        $from = new DateTime(date('Y-m-d', strtotime($datetime)));
+        $to   = new DateTime(date('Y-m-d', $now ?? time()));
+        $days = (int) $from->diff($to)->format('%r%a');
+
+        return match (true) {
+            $days <= 0  => 'منذ اليوم',
+            $days === 1 => 'منذ أمس',
+            $days === 2 => 'منذ يومين',
+            default     => 'منذ ' . ar_count($days, 'أيام', 'يوماً', 'يوم'),
         };
     }
 }

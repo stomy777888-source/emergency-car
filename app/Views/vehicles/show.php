@@ -1,12 +1,20 @@
-<?php use App\Models\StatusModel; ?>
+<?php
+use App\Models\StatusModel;
+
+$url      = site_url('vehicles/' . $vehicle['id']);
+$isOut    = (int) $vehicle['status_id'] === StatusModel::OUT_OF_SERVICE;
+$selected = (int) old('status_id', $vehicle['status_id'], false);
+?>
 <?= $this->extend('layout') ?>
 
 <?= $this->section('content') ?>
-<?php
-$isOut    = (int) $vehicle['status_id'] === StatusModel::OUT_OF_SERVICE;
-$selected = (string) (old('status_id') !== null && old('status_id') !== '' ? old('status_id') : $vehicle['status_id']);
-?>
-<a class="back" href="<?= site_url('vehicles') ?>">العودة إلى لوحة الأسطول</a>
+<div class="page-bar">
+  <a class="back" href="<?= site_url('vehicles') ?>">العودة إلى لوحة الأسطول</a>
+  <div class="page-bar__actions">
+    <a class="btn btn--quiet btn--small" href="<?= $url ?>/edit">تعديل البيانات</a>
+    <button class="btn btn--quiet btn--small btn--delete" type="button" popovertarget="confirm-delete">حذف المركبة</button>
+  </div>
+</div>
 
 <section class="card vehicle-head" aria-label="بيانات المركبة">
   <div class="vehicle-head__meta">
@@ -20,7 +28,7 @@ $selected = (string) (old('status_id') !== null && old('status_id') !== '' ? old
 </section>
 
 <div class="columns">
-  <form class="card" method="POST" action="<?= site_url('vehicles/' . $vehicle['id'] . '/status') ?>" novalidate>
+  <form class="card" method="POST" action="<?= $url ?>/status" novalidate>
     <?= csrf_field() ?>
     <h2>تحديث الحالة</h2>
 
@@ -29,7 +37,7 @@ $selected = (string) (old('status_id') !== null && old('status_id') !== '' ? old
       <div class="choices">
         <?php foreach ($statuses as $status): ?>
           <label class="choice">
-            <input type="radio" name="status_id" value="<?= esc($status['id'], 'attr') ?>" <?= $selected === (string) $status['id'] ? 'checked' : '' ?>>
+            <input type="radio" name="status_id" value="<?= (int) $status['id'] ?>" <?= $selected === (int) $status['id'] ? 'checked' : '' ?>>
             <span><i class="dot <?= (int) $status['id'] === StatusModel::OUT_OF_SERVICE ? 'dot--out' : '' ?>"></i><?= esc($status['CarStatusAr']) ?></span>
           </label>
         <?php endforeach; ?>
@@ -39,7 +47,7 @@ $selected = (string) (old('status_id') !== null && old('status_id') !== '' ? old
 
     <div class="field <?= has_error('notes') ? 'has-error' : '' ?>">
       <label for="notes">ملاحظة جديدة <span class="hint">(اختياري)</span></label>
-      <textarea id="notes" name="notes" <?= invalid_attrs('notes') ?>><?= esc(old('notes')) ?></textarea>
+      <textarea id="notes" name="notes" <?= invalid_attrs('notes') ?>><?= form_value('notes') ?></textarea>
       <?= field_error('notes') ?>
     </div>
 
@@ -48,20 +56,35 @@ $selected = (string) (old('status_id') !== null && old('status_id') !== '' ? old
     </div>
   </form>
 
-  <section class="card" aria-labelledby="notes-title">
-    <h2 id="notes-title">سجل الملاحظات</h2>
+  <section class="card" aria-labelledby="log-title">
+    <h2 id="log-title">سجل المركبة</h2>
     <?php if ($log === []): ?>
-      <p class="timeline-empty">لا توجد ملاحظات بعد. أضف أول ملاحظة من النموذج.</p>
+      <p class="timeline-empty">السجل فارغ. كل تغيير في الحالة وكل ملاحظة تظهر هنا بتاريخها.</p>
     <?php else: ?>
       <ol class="timeline">
         <?php foreach ($log as $entry): ?>
           <li>
-            <p><?= esc($entry['note_text']) ?></p>
+            <?php if ($entry['status_id'] !== null): ?>
+              <span class="badge <?= (int) $entry['status_id'] === StatusModel::OUT_OF_SERVICE ? 'badge--out' : '' ?>"><?= esc($entry['CarStatusAr']) ?></span>
+            <?php endif; ?>
+            <?php if ($entry['note_text'] !== ''): ?>
+              <p><?= esc($entry['note_text']) ?></p>
+            <?php endif; ?>
             <time datetime="<?= esc($entry['created_at'], 'attr') ?>"><?= esc(ar_datetime($entry['created_at'])) ?></time>
           </li>
         <?php endforeach; ?>
       </ol>
     <?php endif; ?>
   </section>
+</div>
+
+<div class="confirm" id="confirm-delete" popover role="dialog" aria-labelledby="confirm-title">
+  <h2 id="confirm-title">حذف المركبة <?= esc($vehicle['plate_no']) ?>؟</h2>
+  <p>سيُحذف معها سجلها كاملاً، ولا يمكن التراجع عن الحذف.</p>
+  <form class="form-actions" method="POST" action="<?= $url ?>/delete">
+    <?= csrf_field() ?>
+    <button class="btn btn--danger" type="submit">حذف نهائي</button>
+    <button class="btn btn--quiet" type="button" popovertarget="confirm-delete" popovertargetaction="hide" autofocus>إلغاء</button>
+  </form>
 </div>
 <?= $this->endSection() ?>

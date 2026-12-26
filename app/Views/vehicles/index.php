@@ -89,7 +89,12 @@ $percent = $total > 0 ? (int) round($ready / $total * 100) : 0;
             <td data-label="اللوحة"><span class="plate"><?= esc($vehicle['plate_no']) ?></span></td>
             <td data-label="المركبة"><?= esc($vehicle['car_type']) ?></td>
             <td data-label="سنة الصنع"><?= esc($vehicle['model_year']) ?></td>
-            <td data-label="الحالة"><span class="badge <?= $isOut ? 'badge--out' : '' ?>"><?= esc($vehicle['CarStatusAr'] ?? '—') ?></span></td>
+            <td data-label="الحالة">
+              <span class="badge <?= $isOut ? 'badge--out' : '' ?>"><?= esc($vehicle['CarStatusAr'] ?? '—') ?></span>
+              <?php if ($isOut && isset($since[$vehicle['id']])): ?>
+                <span class="since"><?= esc(ar_since($since[$vehicle['id']])) ?></span>
+              <?php endif; ?>
+            </td>
             <td class="cell-action"><a href="<?= site_url('vehicles/' . $vehicle['id']) ?>">التفاصيل<span class="sr"> — <?= esc($vehicle['plate_no']) ?></span></a></td>
           </tr>
         <?php endforeach; ?>

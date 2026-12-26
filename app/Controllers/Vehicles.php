@@ -29,6 +29,7 @@ class Vehicles extends BaseController
             'total'    => count($fleet),
             'ready'    => $ready,
             'out'      => count($fleet) - $ready,
+            'since'    => (new VehicleLogModel())->lastStatusChanges(),
             'term'     => $term,
             'statusId' => $statusId,
         ]);
@@ -39,6 +40,7 @@ class Vehicles extends BaseController
     {
         return view('vehicles/form', [
             'title'    => 'تسجيل مركبة',
+            'vehicle'  => null,
             'statuses' => (new StatusModel())->findAll(),
         ]);
     }
@@ -57,16 +59,22 @@ class Vehicles extends BaseController
             return $this->backWithErrors('/vehicles/new');
         }
 
+        $statusId = (int) $data['status_id'];
+
+        $db = db_connect();
+        $db->transStart(); // the vehicle and its first history entry are saved together, or not at all
+
         $vehicleId = (int) (new VehicleModel())->insert([
             'plate_no'   => $data['plate'],
             'car_type'   => $data['name'],
             'model_year' => $data['year'],
-            'status_id'  => (int) $data['status_id'],
+            'status_id'  => $statusId,
         ]);
+        (new VehicleLogModel())->add($vehicleId, $data['notes'], $statusId);
 
-        (new VehicleLogModel())->add($vehicleId, $data['notes']);
+        $db->transComplete();
 
-        return redirect()->to('/vehicles')->with('success', 'تم حفظ المركبة.');
+        return redirect()->to('/vehicles')->with('success', 'تم حفظ المركبة ' . $data['plate'] . '.');
     }
 
     /** One vehicle: its data, a form to change its status, and its history. */
@@ -82,9 +90,44 @@ class Vehicles extends BaseController
         ]);
     }
 
+    /** Form to correct a vehicle's data. The status has its own form on the vehicle's page. */
+    public function edit(string $id)
+    {
+        return view('vehicles/form', [
+            'title'   => 'تعديل المركبة',
+            'vehicle' => $this->findOr404($id),
+        ]);
+    }
+
+    public function update(string $id)
+    {
+        $vehicle = $this->findOr404($id);
+        $url     = '/vehicles/' . $vehicle['id'];
+
+        $data = [
+            'plate' => $this->field('plate'),
+            'name'  => $this->field('name'),
+            'year'  => $this->field('year'),
+        ];
+
+        if (! $this->validateData($data, $this->vehicleRules((int) $vehicle['id']), $this->messages())) {
+            return $this->backWithErrors($url . '/edit');
+        }
+
+        (new VehicleModel())->update($vehicle['id'], [
+            'plate_no'   => $data['plate'],
+            'car_type'   => $data['name'],
+            'model_year' => $data['year'],
+        ]);
+
+        return redirect()->to($url)->with('success', 'تم حفظ التعديلات.');
+    }
+
+    /** Change the status, add a note, or both. */
     public function updateStatus(string $id)
     {
         $vehicle = $this->findOr404($id);
+        $url     = '/vehicles/' . $vehicle['id'];
 
         $data = [
             'status_id' => $this->field('status_id'),
@@ -92,13 +135,37 @@ class Vehicles extends BaseController
         ];
 
         if (! $this->validateData($data, $this->statusRules(), $this->messages())) {
-            return $this->backWithErrors('/vehicles/' . $vehicle['id']);
+            return $this->backWithErrors($url);
         }
 
-        (new VehicleModel())->update($vehicle['id'], ['status_id' => (int) $data['status_id']]);
-        (new VehicleLogModel())->add((int) $vehicle['id'], $data['notes']);
+        $statusId = (int) $data['status_id'];
+        $changed  = $statusId !== (int) $vehicle['status_id'];
 
-        return redirect()->to('/vehicles/' . $vehicle['id'])->with('success', 'تم حفظ التحديث.');
+        if (! $changed && $data['notes'] === '') {
+            return redirect()->to($url)->with('error', 'لم يتغيّر شيء. اختر حالة مختلفة أو اكتب ملاحظة.');
+        }
+
+        $db = db_connect();
+        $db->transStart(); // the new status and its history entry are saved together, or not at all
+
+        if ($changed) {
+            (new VehicleModel())->update($vehicle['id'], ['status_id' => $statusId]);
+        }
+        (new VehicleLogModel())->add((int) $vehicle['id'], $data['notes'], $changed ? $statusId : null);
+
+        $db->transComplete();
+
+        return redirect()->to($url)->with('success', $changed ? 'تم تغيير الحالة.' : 'تمت إضافة الملاحظة.');
+    }
+
+    /** Remove a vehicle. The database removes its history with it (ON DELETE CASCADE). */
+    public function delete(string $id)
+    {
+        $vehicle = $this->findOr404($id);
+
+        (new VehicleModel())->delete($vehicle['id']);
+
+        return redirect()->to('/vehicles')->with('success', 'تم حذف المركبة ' . $vehicle['plate_no'] . '.');
     }
 
     // ---------------------------------------------------------------- helpers
@@ -134,10 +201,11 @@ class Vehicles extends BaseController
         return redirect()->to($formUrl)->withInput()->with('errors', $this->validator->getErrors());
     }
 
-    private function vehicleRules(): array
+    /** @param int $ignoreId the vehicle being edited, which may keep its own plate */
+    private function vehicleRules(int $ignoreId = 0): array
     {
         return [
-            'plate' => 'required|max_length[50]|is_unique[car_details.plate_no]',
+            'plate' => "required|max_length[50]|is_unique[car_details.plate_no,id,{$ignoreId}]",
             'name'  => 'required|max_length[50]',
             'year'  => 'required|is_natural|greater_than_equal_to[1970]|less_than_equal_to[' . ((int) date('Y') + 1) . ']',
         ];

@@ -25,6 +25,6 @@ class StatusIdForignkey extends Migration
 
     public function down()
     {
-        //
+        $this->forge->dropForeignKey('car_details', 'car_details_status_id_foreign');
     }
 }

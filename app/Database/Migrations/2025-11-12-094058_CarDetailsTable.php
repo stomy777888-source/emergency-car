@@ -42,6 +42,6 @@ class CarDetailsTable extends Migration
 
     public function down()
     {
-        //
+        $this->forge->dropTable('car_details');
     }
 }

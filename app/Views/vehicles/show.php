@@ -21,6 +21,7 @@ $selected = (string) (old('status_id') !== null && old('status_id') !== '' ? old
 
 <div class="columns">
   <form class="card" method="POST" action="<?= site_url('vehicles/' . $vehicle['id'] . '/status') ?>" novalidate>
+    <?= csrf_field() ?>
     <h2>تحديث الحالة</h2>
 
     <fieldset class="field <?= has_error('status_id') ? 'has-error' : '' ?>">

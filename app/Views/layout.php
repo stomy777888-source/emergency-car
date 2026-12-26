@@ -33,6 +33,10 @@ $onForm = $path === 'vehicles/new' || str_ends_with($path, '/edit');
     <div class="banner banner--ok" role="status"><?= esc(session()->getFlashdata('success')) ?></div>
   <?php endif; ?>
 
+  <?php if (session()->getFlashdata('error')): ?>
+    <div class="banner banner--error" role="alert"><?= esc(session()->getFlashdata('error')) ?></div>
+  <?php endif; ?>
+
   <?php if (session()->getFlashdata('errors')): ?>
     <div class="banner banner--error" role="alert">لم يُحفظ شيء. صحّح الحقول المشار إليها ثم أعد المحاولة.</div>
   <?php endif; ?>

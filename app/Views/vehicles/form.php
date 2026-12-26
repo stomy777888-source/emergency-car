@@ -10,6 +10,7 @@
 </div>
 
 <form class="card" method="POST" action="<?= site_url('vehicles') ?>" novalidate>
+  <?= csrf_field() ?>
   <div class="field <?= has_error('plate') ? 'has-error' : '' ?>">
     <label for="plate">رقم اللوحة</label>
     <input type="text" id="plate" name="plate" value="<?= esc(old('plate'), 'attr') ?>" maxlength="50" autocomplete="off" <?= invalid_attrs('plate') ?>>

@@ -1,146 +1,137 @@
 # Ambulance Fleet Management System
 
-A web application for registering ambulance vehicles and tracking their service status, with a notes history for each vehicle. Built with **PHP, CodeIgniter 4 and MySQL** using the MVC pattern.
+[![Tests](https://github.com/stomy777888-source/emergency-car/actions/workflows/tests.yml/badge.svg)](https://github.com/stomy777888-source/emergency-car/actions/workflows/tests.yml)
+![PHP 8.2+](https://img.shields.io/badge/PHP-8.2%2B-777BB4?logo=php&logoColor=white)
+![CodeIgniter 4.7](https://img.shields.io/badge/CodeIgniter-4.7-EF4223?logo=codeigniter&logoColor=white)
+![MySQL 8](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
+![License: MIT](https://img.shields.io/badge/License-MIT-green)
 
-> Team project developed by **Sattam Alharbi** and **[Hind Alzahrani](https://github.com/Hind-Alzahrani)**.
+A web app that shows which ambulances are ready, which are out of service and for how long, and what happened to each one. Built with PHP, CodeIgniter 4 and MySQL. The interface is in Arabic (right to left).
+
+> Started as a team project by **Sattam Alharbi** and **[Hind Alzahrani](https://github.com/Hind-Alzahrani)** during co-op training.
+
+![Finding a vehicle, returning it to service, and the board updating](docs/demo.gif)
 
 ## Features
 
-- Register a vehicle (plate number, vehicle name, model year, status, optional note)
-- Vehicles table with the current service status (in service / out of service)
-- Vehicle details page with a status update form
-- Notes history per vehicle, newest first
-- Server-side validation with Arabic error messages (required fields, duplicate plate numbers, valid model year, valid status)
-- Output escaping in all views
-- Database migrations and a seeder for the status table
-- Fleet readiness board showing the status of every vehicle at a glance
-- Search by plate number or vehicle name, and filter by service status
-- Responsive RTL Arabic interface (desktop and mobile)
+- **Readiness board:** how many vehicles are in service, with one coloured block per vehicle
+- **Vehicle records:** register, edit and delete a vehicle
+- **Automatic history:** every status change is saved with its date, with or without a note
+- **Time out of service:** the board shows how long each vehicle has been out
+- **Live search and filters:** the table updates while you type a plate number or a name
+- **Arabic input:** plates typed with Arabic digits (١٠٢٤) or extra spaces are recognised as the same plate
+- **Phone layout:** every page works on small screens
 
-## Screenshots
-
-| Fleet dashboard | New vehicle form |
+| Vehicle page with its history | Validation messages |
 |---|---|
-| ![Fleet dashboard](docs/screenshots/01-vehicles-table.png) | ![New vehicle form](docs/screenshots/02-new-vehicle-form.png) |
+| ![Vehicle page](docs/screenshots/02-vehicle-history.png) | ![Validation messages](docs/screenshots/03-form-errors.png) |
 
-| Validation errors | Vehicle details and notes |
+| Readiness board | On a phone |
 |---|---|
-| ![Validation errors](docs/screenshots/03-validation-errors.png) | ![Vehicle details](docs/screenshots/04-vehicle-details.png) |
+| ![Readiness board](docs/screenshots/01-board.png) | ![Phone layout](docs/screenshots/04-phone.png) |
 
-### Database schema
+## Getting started
 
-![Database schema](docs/screenshots/05-database-schema.png)
-
-## Tech Stack
-
-| Layer        | Technology                                  |
-|--------------|---------------------------------------------|
-| Backend      | PHP 8.1+, CodeIgniter 4.6                   |
-| Database     | MySQL / MariaDB (migrations + seeder)       |
-| Frontend     | HTML5, CSS3 (RTL Arabic UI)                 |
-| Tooling      | Composer, Git                               |
-
-## Getting Started
-
-### Requirements
-
-- PHP 8.1 or newer with the `intl`, `mbstring`, `mysqli`, `curl`, `gd`, `zip` and `openssl` extensions enabled
-- Composer
-- MySQL or MariaDB (for example through XAMPP)
-
-> PHP 8.4 was used for development. CodeIgniter 4.6.3 has not been tested with PHP 8.6, which raises warnings that stop the application.
-
-### Installation
+You need PHP 8.2 or newer with the `intl`, `mbstring` and `mysqli` extensions, Composer, and MySQL or MariaDB (XAMPP is fine).
 
 ```bash
 git clone https://github.com/stomy777888-source/emergency-car.git
 cd emergency-car
 composer install
+cp .env.example .env          # on Windows: copy .env.example .env
 ```
 
-### Configuration
-
-1. Create an empty database:
-
-   ```sql
-   CREATE DATABASE emergency_car CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-   ```
-
-2. Create a `.env` file in the project root (see `.env.example`):
-
-   ```ini
-   CI_ENVIRONMENT = development
-
-   app.baseURL = 'http://localhost:8080/'
-
-   database.default.hostname = localhost
-   database.default.database = emergency_car
-   database.default.username = root
-   database.default.password =
-   database.default.DBDriver = MySQLi
-   database.default.port = 3306
-   ```
-
-3. Create the tables and the default statuses:
-
-   ```bash
-   php spark migrate
-   php spark db:seed StatusSeeder
-   ```
-
-### Run
+Set the database user and password in `.env`, then create the database, the tables and a demo fleet:
 
 ```bash
+php spark db:create emergency_car
+php spark migrate
+php spark db:seed DatabaseSeeder
 php spark serve
 ```
 
 Open <http://localhost:8080>.
 
-## Routes
+The demo vehicles and plate numbers are made up. To start with an empty fleet, seed `StatusSeeder` instead of `DatabaseSeeder`.
 
-| Method | URL                      | Description                                 |
-|--------|--------------------------|---------------------------------------------|
-| GET    | `/`                      | Redirects to the vehicles table             |
-| GET    | `/form`                  | New vehicle form                            |
-| POST   | `/form`                  | Validate and save a vehicle                 |
-| GET    | `/test`                  | Vehicles table                              |
-| GET    | `/car_details/{id}`      | Vehicle details and notes history           |
-| POST   | `/update_status/{id}`    | Update vehicle status and add a note        |
+## Tests
+
+The tests send real requests to the app and check the result in a separate MySQL database. They cover registering, editing and deleting vehicles, status history, search, validation, CSRF protection and output escaping. GitHub Actions runs them on PHP 8.3 and 8.4 after every push.
+
+```bash
+php spark db:create emergency_car_test    # once
+vendor/bin/phpunit
+```
 
 ## Database
 
-- **`car_status`**: `id`, `CarStatusAr`, `CarStatusEn`
-- **`car_details`**: `id`, `plate_no`, `car_type`, `model_year`, `status_id` (foreign key to `car_status.id`), `created_by`, `created_at`
-- **`car_notes`**: `id`, `car_detail_id` (foreign key to `car_details.id`, cascade), `note_text`, `created_by`, `created_at`
+```mermaid
+erDiagram
+    car_status ||--o{ car_details : "current status"
+    car_details ||--o{ car_notes : "history"
+    car_status |o--o{ car_notes : "new status"
 
-## Project Structure
+    car_details {
+        int id PK
+        varchar plate_no UK
+        varchar car_type
+        varchar model_year
+        int status_id FK
+        timestamp created_at
+    }
+    car_status {
+        int id PK
+        varchar CarStatusAr
+        varchar CarStatusEn
+    }
+    car_notes {
+        int id PK
+        int car_detail_id FK
+        int status_id FK "null when only a note was added"
+        text note_text
+        timestamp created_at
+    }
+```
+
+Deleting a vehicle deletes its history (`ON DELETE CASCADE`). A status change and its history entry are saved in one transaction.
+
+## Routes
+
+| Method | URL | Description |
+|---|---|---|
+| GET | `/vehicles` | Readiness board, search (`?q=`) and filter (`?status=`) |
+| GET | `/vehicles/new` | Form for a new vehicle |
+| POST | `/vehicles` | Save a new vehicle |
+| GET | `/vehicles/{id}` | Vehicle page and history |
+| GET | `/vehicles/{id}/edit` | Edit form |
+| POST | `/vehicles/{id}` | Save the edits |
+| POST | `/vehicles/{id}/status` | Change the status, add a note, or both |
+| POST | `/vehicles/{id}/delete` | Delete the vehicle and its history |
+
+## Project structure
 
 ```
 app/
-├── Config/Routes.php          # URL routes
-├── Controllers/Home.php       # Request handling and validation
-├── Models/                    # Cardetails, CarStatus, Carnotes
-├── Views/                     # layout.php + page1 (form), page2 (table), page3 (details)
-└── Database/
-    ├── Migrations/            # Table definitions
-    └── Seeds/StatusSeeder.php # Default statuses
+├── Config/Routes.php           # URLs
+├── Controllers/Vehicles.php    # one method per page or action
+├── Models/                     # VehicleModel, StatusModel, VehicleLogModel
+├── Views/                      # layout.php and vehicles/ (index, form, show)
+├── Helpers/ui_helper.php       # Arabic dates, plurals and text cleaning
+└── Database/                   # migrations and seeders
+public/js/search.js             # live search
+tests/                          # feature and unit tests
 ```
 
-## My Contribution
+## My contribution
 
-- Designed the relational database schema (`car_status`, `car_details`, `car_notes`) and wrote the migrations, including the foreign keys between the tables.
-- Built the user interface pages: the vehicle registration form, the vehicles table, and the vehicle details page (RTL Arabic layout).
-- Later improvements (server-side validation, saving notes, a shared layout, and code cleanup) were made with AI assistance, and I reviewed and tested them.
+- **In the team project:** I listed the vehicles from the database, added the status and notes tables with their foreign keys, and built the vehicle page with status updates and notes. Hind set up the project, the vehicles table and the first form.
+- **After the training:** I added the new design, validation, edit and delete, status history, live search, CSRF protection, tests, and the upgrade to CodeIgniter 4.7. I used an AI assistant (Claude) to help write this part, then reviewed and tested it.
 
 ## Roadmap
 
-- User login and roles
-- CSRF protection on forms
-- Edit and delete vehicles
-- Search and filter by status
-- Maintenance records and reports
-- Automated tests
+- Sign-in and roles, so the history also shows who made each change
+- Maintenance reports
 
 ## License
 
-MIT
+[MIT](LICENSE)

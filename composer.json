@@ -1,17 +1,11 @@
 {
-    "name": "codeigniter4/appstarter",
-    "description": "CodeIgniter4 starter app",
+    "name": "sattam/ambulance-fleet-management",
+    "description": "Ambulance fleet management system built with CodeIgniter 4 and MySQL",
     "license": "MIT",
     "type": "project",
-    "homepage": "https://codeigniter.com",
-    "support": {
-        "forum": "https://forum.codeigniter.com/",
-        "source": "https://github.com/codeigniter4/CodeIgniter4",
-        "slack": "https://codeigniterchat.slack.com"
-    },
     "require": {
-        "php": "^8.1",
-        "codeigniter4/framework": "^4.0"
+        "php": "^8.2",
+        "codeigniter4/framework": "^4.7"
     },
     "require-dev": {
         "fakerphp/faker": "^1.9",

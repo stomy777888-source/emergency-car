@@ -61,8 +61,9 @@ class Vehicles extends BaseController
 
         $statusId = (int) $data['status_id'];
 
+        // The vehicle and its first history entry are saved together, or not at all.
         $db = db_connect();
-        $db->transStart(); // the vehicle and its first history entry are saved together, or not at all
+        $db->transException(true)->transStart(); // without transException, a failed query is hidden
 
         $vehicleId = (int) (new VehicleModel())->insert([
             'plate_no'   => $data['plate'],
@@ -145,8 +146,9 @@ class Vehicles extends BaseController
             return redirect()->to($url)->with('error', 'لم يتغيّر شيء. اختر حالة مختلفة أو اكتب ملاحظة.');
         }
 
+        // The new status and its history entry are saved together, or not at all.
         $db = db_connect();
-        $db->transStart(); // the new status and its history entry are saved together, or not at all
+        $db->transException(true)->transStart();
 
         if ($changed) {
             (new VehicleModel())->update($vehicle['id'], ['status_id' => $statusId]);

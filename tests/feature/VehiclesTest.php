@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Database\Seeds\StatusSeeder;
 use App\Models\StatusModel;
+use CodeIgniter\Database\Exceptions\DatabaseException;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
@@ -111,6 +112,21 @@ final class VehiclesTest extends CIUnitTestCase
         $response->assertRedirectTo('vehicles/new');
         $this->assertArrayHasKey('plate', session('errors'));
         $this->seeNumRecords(1, 'car_details', []);
+    }
+
+    public function testFailedSaveIsNeverReportedAsSaved(): void
+    {
+        $this->db->query('RENAME TABLE car_notes TO car_notes_away'); // the history entry cannot be written
+
+        try {
+            $this->submit('vehicles', $this->form());
+            $this->fail('The error was hidden from the user.');
+        } catch (DatabaseException) {
+            $this->seeNumRecords(0, 'car_details', []); // the vehicle was rolled back with it
+        } finally {
+            $this->db->query('RENAME TABLE car_notes_away TO car_notes');
+            $this->db->resetTransStatus(); // the other tests share this connection
+        }
     }
 
     #[DataProvider('invalidForms')]

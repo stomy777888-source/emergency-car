@@ -101,5 +101,7 @@ $percent = $total > 0 ? (int) round($ready / $total * 100) : 0;
       </tbody>
     </table>
   </section>
+
+  <script src="<?= base_url('js/search.js') ?>" defer></script>
 <?php endif; ?>
 <?= $this->endSection() ?>

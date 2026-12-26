@@ -114,8 +114,9 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .dot--out { background: var(--out); }
 
 .board--empty { text-align: center; padding: 48px 24px; }
-.board--empty h2 { font-size: 22px; font-weight: 600; margin-bottom: 6px; }
+.board--empty h2, .error-title { font-size: 22px; font-weight: 600; margin-bottom: 6px; }
 .board--empty p { color: var(--ink-soft); margin-bottom: 20px; }
+.board--empty .error-detail { margin: 20px 0 0; font-size: 14px; }
 
 /* ---------- vehicles table ---------- */
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
@@ -193,6 +194,7 @@ fieldset { border: 0; margin: 0 0 20px; padding: 0; min-width: 0; }
 .timeline li:last-child::before { display: none; }
 .timeline li::after { content: ""; position: absolute; inset-inline-start: 0; top: 7px; width: 10px; height: 10px; border-radius: 50%; background: var(--surface); border: 2px solid var(--ink); }
 .timeline .badge { margin-bottom: 2px; }
+.timeline li:has(.badge)::after { top: 12px; }
 .timeline p { white-space: pre-line; overflow-wrap: anywhere; }
 .timeline time { display: block; color: var(--ink-soft); font-size: 14px; margin-top: 2px; }
 .timeline-empty { color: var(--ink-soft); }
@@ -213,6 +215,9 @@ fieldset { border: 0; margin: 0 0 20px; padding: 0; min-width: 0; }
   .nav { order: 3; width: 100%; margin: 0; }
   .topbar__inner .btn { margin-inline-start: auto; }
   .choices { grid-template-columns: 1fr; }
+  .filters { flex: 1 1 100%; }
+  .filters a { flex: 1 1 auto; justify-content: center; padding-inline: 6px; }
+  .since { display: block; margin: 2px 0 0; text-align: end; }
 
   .vehicles thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .vehicles tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }

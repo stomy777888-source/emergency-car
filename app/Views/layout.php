@@ -8,6 +8,8 @@ $onForm = $path === 'vehicles/new' || str_ends_with($path, '/edit');
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= esc($title ?? 'لوحة الأسطول') ?> | أسطول الإسعاف</title>
+<link rel="icon" href="<?= base_url('favicon.ico') ?>" sizes="32x32">
+<link rel="icon" href="<?= base_url('favicon.svg') ?>" type="image/svg+xml">
 <link rel="stylesheet" href="<?= base_url('css/app.css') ?>">
 </head>
 <body>
